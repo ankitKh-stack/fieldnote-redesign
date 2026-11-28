@@ -1,0 +1,508 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Fieldnote</title>
+<style>
+:root { font-family: "Segoe UI", system-ui, sans-serif; color: #1f2937; background: #f6f7fb; --blue: #1d4ed8; --muted: #4b5563; --line: #d6dce6; }
+* { box-sizing: border-box; }
+body { margin: 0; font-size: 16px; line-height: 1.5; background: #f6f7fb; }
+:focus-visible { outline: 3px solid #b45309; outline-offset: 2px; border-radius: 3px; }
+.visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+.skip { position: absolute; left: 8px; top: -60px; background: #fff; padding: 8px 12px; z-index: 9; }
+.skip:focus { top: 8px; }
+.frame { max-width: 1100px; margin-inline: auto; padding-inline: 16px; }
+header { background: #fff; border-bottom: 1px solid var(--line); }
+.header-row { display: flex; flex-wrap: wrap; gap: 12px 32px; align-items: end; padding-block: 16px; }
+.brand { font-size: 26px; font-weight: 800; color: #172657; text-decoration: none; }
+form[role=search] { flex: 1; min-width: 260px; max-width: 640px; }
+form[role=search] label { display: block; font-weight: 600; font-size: 14px; }
+.search-row { display: flex; gap: 8px; }
+input[type=search] { flex: 1; min-width: 0; font: inherit; padding: 10px 12px; border: 2px solid #6b7280; border-radius: 6px; }
+button, .button { font: inherit; font-weight: 600; padding: 10px 18px; border: 2px solid var(--blue); border-radius: 6px; background: var(--blue); color: #fff; cursor: pointer; }
+button.secondary { background: #fff; color: var(--blue); }
+main { padding-block: 24px 48px; }
+main:focus { outline: none; }
+h1 { font-size: 26px; line-height: 1.25; margin: 0 0 12px; color: #172657; }
+h1:focus { outline: none; }
+.layout { display: grid; grid-template-columns: minmax(0, 1fr) 320px; gap: 32px; align-items: start; }
+@media (max-width: 800px) { .layout { grid-template-columns: 1fr; } }
+.filters { display: flex; flex-wrap: wrap; gap: 8px 32px; margin-bottom: 16px; }
+fieldset { border: 0; padding: 0; margin: 0; display: flex; flex-wrap: wrap; gap: 4px 16px; align-items: center; }
+legend { font-weight: 700; font-size: 14px; padding: 0; margin-bottom: 4px; width: 100%; }
+fieldset label { display: inline-flex; gap: 6px; align-items: center; cursor: pointer; }
+input[type=radio], input[type=checkbox] { width: 18px; height: 18px; accent-color: var(--blue); }
+.result-list { list-style: none; margin: 0; padding: 0; background: #fff; border: 1px solid var(--line); border-radius: 10px; }
+.result-list > li { padding: 16px 20px; border-bottom: 1px solid var(--line); }
+.result-list > li:last-child { border-bottom: 0; }
+.result-list h2 { font-size: 19px; margin: 0 0 4px; }
+a { color: var(--blue); }
+.meta { margin: 0; font-weight: 600; color: #374151; }
+.badge { display: inline-block; padding: 0 8px; border-radius: 10px; font-size: 14px; border: 1px solid; }
+.badge.free { color: #166534; border-color: #166534; background: #f0fdf4; }
+.badge.paid { color: #92400e; border-color: #92400e; background: #fffbeb; }
+.snippet { margin: 4px 0; }
+.source { margin: 0; font-size: 14px; color: var(--muted); }
+.card { background: #fff; border: 1px solid var(--line); border-radius: 10px; padding: 16px 20px; margin-bottom: 16px; }
+.card h2 { font-size: 18px; margin: 0 0 8px; }
+.card ul { margin: 0; padding-left: 20px; }
+.detail, .panel { background: #fff; border: 1px solid var(--line); border-radius: 10px; padding: 24px; max-width: 760px; }
+.kicker { font-size: 13px; font-weight: 700; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); margin: 16px 0 4px; }
+figure { margin: 16px 0 0; }
+figcaption { font-size: 14px; color: var(--muted); }
+svg.map { width: 100%; max-width: 520px; height: auto; border-radius: 8px; display: block; }
+.places { padding-left: 0; list-style: none; }
+.places li { display: flex; gap: 10px; align-items: baseline; margin-bottom: 8px; }
+.pin { flex: none; display: inline-grid; place-items: center; width: 24px; height: 24px; border-radius: 50%; color: #fff; font-weight: 700; font-size: 13px; border: 2px solid #fff; box-shadow: 0 0 0 1px #374151; }
+.recover li { margin-bottom: 10px; }
+footer { border-top: 1px solid var(--line); padding-block: 16px; font-size: 13px; color: var(--muted); }
+</style>
+</head>
+<body>
+<a class="skip" href="#main">Skip to main content</a>
+<header>
+  <div class="frame header-row">
+    <a class="brand" href="#home=1">Fieldnote<span class="visually-hidden"> home</span></a>
+    <form id="search-form" role="search" novalidate>
+      <label for="q">Search the campus index</label>
+      <div class="search-row">
+        <input id="q" type="search" autocomplete="off" maxlength="120">
+        <button type="submit">Search</button>
+      </div>
+    </form>
+  </div>
+</header>
+<main id="main" tabindex="-1" class="frame"></main>
+<div id="status" role="status" class="visually-hidden"></div>
+<footer class="frame">Fieldnote redesign prototype for screen reader users · Sample data copied from the original Fieldnote Search</footer>
+
+<script>
+"use strict";
+/* ---- Data copied unchanged from the original page ---- */
+const BLUE = "#4151ca", ORANGE = "#cf6641", GREEN = "#5b9a52", PURPLE = "#8a55c4";
+const NORTH_QUAD = [{ x: "47%", y: "27%", c: BLUE, label: "Repair stand" }, { x: "73%", y: "57%", c: ORANGE, label: "Bike parking" }];
+
+const entries = [
+  /* Cycling: guides */
+  { id: "bike-hub", type: "Guides", source: "Campus Cycle Hub", path: "cycling › repairs", title: "Campus bike repair and tune-ups",
+    snippet: "Find self-service tools, drop-in help, and beginner repair workshops around campus.",
+    body: "Borrow an Allen key, tire levers, or a floor pump at the Cycle Hub desk in the Student Centre. Drop-in repair help runs from 12:00 p.m. to 4:00 p.m. on weekdays. Basic tools are free to borrow.",
+    metadata: "Campus Services · Updated Nov 12", keywords: "bicycle flat tire parts toolkit", campus: true, free: true },
+  { id: "tool-loans", type: "Guides", source: "Student Centre", path: "services › tool loans", title: "Borrow bike repair tools at the Student Centre",
+    snippet: "Check what is in the campus tool kit and where you can pick it up for the afternoon.",
+    body: "Show a student card at the service desk to borrow a toolkit. The kit includes tire levers, metric hex keys, and a pump. Return it before the desk closes at 5:00 p.m.",
+    metadata: "Loan desk · Weekdays", keywords: "campus bicycle bike repair equipment", campus: true, free: true },
+  { id: "riverside", type: "Guides", source: "Riverside Cycles", path: "services › tune-ups", title: "Riverside bike repairs and tune-ups",
+    snippet: "Book a paid tune-up near campus or ask about the student rate for basic repairs.",
+    body: "Riverside Cycles is at 14 River Street. A basic tune-up starts at $45. Drop off your bike between 10:00 a.m. and 5:00 p.m. from Tuesday to Saturday.",
+    metadata: "River Street · Off campus", keywords: "campus bike bicycle repair shop", campus: false, free: false },
+  { id: "brake-guide", type: "Guides", source: "Campus Cycle Hub", path: "guides › brakes", title: "Check your bike brakes before a ride",
+    snippet: "A quick checklist for spotting worn pads, loose cables, and brake levers that need attention.",
+    body: "Before you ride, squeeze each brake lever and check that the brake engages. If the lever nearly touches the grip or a pad appears worn, ask a mechanic at the Cycle Hub.",
+    metadata: "Bike maintenance · Guide", keywords: "campus bike bicycle repair brakes", campus: true, free: true },
+  { id: "report-rack", type: "Guides", source: "Campus Facilities", path: "requests › cycling", title: "Report a damaged bike rack or pump",
+    snippet: "Tell Facilities about a repair station or bike rack that needs maintenance.",
+    body: "Contact the Facilities desk and specify the nearest building. The North Quad stand and East Gate racks have distinct location names.",
+    metadata: "Campus Services · Requests", keywords: "campus bike bicycle repair pump", campus: true, free: true },
+  { id: "bike-lock", type: "Guides", source: "Campus Security", path: "safety › cycling", title: "Lock your bike and register it with Campus Security",
+    snippet: "Learn which locks work best and how to register your bike's serial number for free.",
+    body: "Use a U-lock through the frame and the rear wheel. Register the serial number at the Campus Security office in Hartley Hall. Registration is free and takes about five minutes.",
+    metadata: "Hartley Hall · Weekdays", keywords: "campus bike bicycle lock theft parking", campus: true, free: true },
+  { id: "bike-rental", type: "Guides", source: "Campus Cycle Hub", path: "cycling › rentals", title: "Rent a campus bike by the term",
+    snippet: "Term rentals include a lock, lights, and one free tune-up at the Cycle Hub.",
+    body: "Term rentals cost $60 and include a lock, front and rear lights, and one free repair visit. Pick up the bike at the Cycle Hub desk with a student card.",
+    metadata: "Student Centre · Term rental", keywords: "campus bike bicycle rental hire", campus: true, free: false },
+  { id: "spoke-shop", type: "Guides", source: "Spoke & Chain", path: "shops › repairs", title: "Spoke & Chain same-day bike repair",
+    snippet: "A downtown shop with same-day flat tire repairs and a 10% student discount.",
+    body: "Spoke & Chain is at 220 King Street. Flat tire repair costs $18 and is usually ready the same day. Bring a student card for the discount.",
+    metadata: "King Street · Off campus", keywords: "bike bicycle repair shop flat tire downtown", campus: false, free: false },
+
+  /* Cycling: maps */
+  { id: "north-quad", type: "Maps", source: "Facilities Map", path: "campus › cycling", title: "North Quad bike repair stand map",
+    snippet: "See the North Quad repair stand and nearby bike parking on the campus map.",
+    body: "Use the map to distinguish the two cycling facilities in North Quad. The repair stand has a pump and tools for basic bike repairs.",
+    metadata: "North Quad · Open all day", keywords: "bicycle pump map location", campus: true, free: true,
+    map: { labels: ["NORTH QUAD", "COLLEGE WALK"], markers: NORTH_QUAD } },
+  { id: "east-gate", type: "Maps", source: "Facilities Map", path: "campus › entrances", title: "East Gate bike parking and bus stops",
+    snippet: "Find bike racks and bus stops at the east entrance to campus.",
+    body: "East Gate has covered racks just inside the entrance, near the bus shelter on Campus Road. The bike route continues south toward the Recreation Annex.",
+    metadata: "East Campus · Open all day", keywords: "campus bike bicycle parking map commute bus", campus: true, free: true,
+    map: { labels: ["EAST GATE", "CAMPUS ROAD"], markers: [{ x: "30%", y: "40%", c: ORANGE, label: "Bike racks" }, { x: "64%", y: "22%", c: GREEN, label: "Bus shelter" }] } },
+  { id: "south-lot", type: "Maps", source: "Facilities Map", path: "campus › cycling", title: "South Lot covered bike shelter map",
+    snippet: "Locate the covered bike shelter and the air pump beside the South Lot.",
+    body: "The covered shelter holds 60 bikes. The air pump is on the north wall of the shelter, next to the lighting post.",
+    metadata: "South Campus · Open all day", keywords: "campus bike bicycle parking pump shelter map", campus: true, free: true,
+    map: { labels: ["SOUTH LOT", "LAKE PATH"], markers: [{ x: "38%", y: "55%", c: ORANGE, label: "Bike shelter" }, { x: "44%", y: "30%", c: BLUE, label: "Air pump" }] } },
+
+  /* Cycling: events */
+  { id: "flat-tire", type: "Events", source: "Campus Cycle Hub", path: "events › workshops", title: "Fix a Flat Tire workshop",
+    snippet: "Bring your bike to a hands-on flat tire repair session at the Student Centre. Tools and practice tubes are provided.",
+    body: "The free workshop takes place on Nov 28 at 1:00 p.m. in the Student Centre, room 112. Learn how to remove a wheel, find a puncture, and patch an inner tube. Registration is available at the Cycle Hub desk.",
+    metadata: "Nov 28 · 1:00 p.m.", keywords: "campus bike bicycle repair class workshop", campus: true, free: true },
+  { id: "gear-clinic", type: "Events", source: "Student Union", path: "events › recreation", title: "Bike repair clinic for gears and chains",
+    snippet: "Learn to quiet a noisy chain, adjust gears, and leave with a smoother ride.",
+    body: "The clinic takes place on Dec 3 at 4:00 p.m. in the Recreation Annex. The registration fee is $8 and includes a small bottle of chain lubricant.",
+    metadata: "Dec 3 · 4:00 p.m.", keywords: "campus bike bicycle repair class workshop", campus: true, free: false },
+  { id: "winter-ride", type: "Events", source: "Ride Together", path: "events › maintenance", title: "Winter bike maintenance workshop",
+    snippet: "Learn how to clean and store a bike after riding in snow and road salt.",
+    body: "Bring a used rag and a bike light to the free session on Dec 8 at 2:00 p.m. at the Riverside Community Centre.",
+    metadata: "Dec 8 · 2:00 p.m.", keywords: "campus bike bicycle repair winter workshop", campus: false, free: true },
+  { id: "group-ride", type: "Events", source: "Campus Cycling Club", path: "events › rides", title: "Campus cycling club beginner ride",
+    snippet: "Join a short group ride from the Student Centre and get familiar with campus bike routes.",
+    body: "Meet on Dec 5 at 3:30 p.m. outside the Student Centre. Bring a bike and a helmet. Volunteers will explain the route before the free ride begins.",
+    metadata: "Dec 5 · 3:30 p.m.", keywords: "campus bike bicycle cycling beginner route", campus: true, free: true },
+  { id: "wheel-true", type: "Events", source: "Spoke & Chain", path: "events › classes", title: "Wheel truing and spoke repair class",
+    snippet: "A paid evening class on straightening a bent wheel and replacing a broken spoke.",
+    body: "The class runs on Dec 10 at 6:30 p.m. at Spoke & Chain, 220 King Street. The fee is $25 and includes a spoke key to take home.",
+    metadata: "Dec 10 · 6:30 p.m.", keywords: "bike bicycle repair class workshop wheel", campus: false, free: false },
+  { id: "bike-swap", type: "Events", source: "Campus Sustainability Office", path: "events › community", title: "Used bike swap and free safety check",
+    snippet: "Buy, sell, or trade a used bike. Volunteer mechanics check brakes and tires at no cost.",
+    body: "The swap runs on Dec 1 from 10:00 a.m. to 2:00 p.m. in the Student Centre atrium. Safety checks are free. Sellers should arrive before 9:30 a.m.",
+    metadata: "Dec 1 · 10:00 a.m.", keywords: "campus bike bicycle swap sale safety check", campus: true, free: true },
+  { id: "past-workshop", type: "Events", source: "Campus Cycle Hub", path: "events › archive", title: "Bike lights and visibility workshop (past event)",
+    snippet: "This session has ended. See upcoming Cycle Hub workshops for new dates.",
+    body: "This workshop took place on Nov 14 at 1:00 p.m. in the Student Centre, room 112. It has ended and registration is closed.",
+    metadata: "Nov 14 · Ended", keywords: "campus bike bicycle repair workshop lights", campus: true, free: true },
+
+  /* Library */
+  { id: "study-rooms", type: "Guides", source: "Campus Library", path: "library › study spaces", title: "Book a library study room",
+    snippet: "Find group study rooms and learn how to reserve a time.",
+    body: "Group rooms seat up to four people. Reserve a room at the main library desk or visit the library website during opening hours. Bookings are limited to two hours a day.",
+    metadata: "Library · Study spaces", keywords: "campus library quiet room reservation book", campus: true, free: true },
+  { id: "quiet-study", type: "Maps", source: "Facilities Map", path: "campus › library", title: "Library quiet study floor map",
+    snippet: "Find the quiet study area and the nearest elevator in the main library.",
+    body: "The quiet study area is on the third floor. The elevator is next to the main entrance.",
+    metadata: "Campus Library · Third floor", keywords: "campus library study rooms map quiet", campus: true, free: true,
+    map: { labels: ["THIRD FLOOR", "MAIN STAIRS"], markers: [{ x: "28%", y: "30%", c: PURPLE, label: "Quiet study" }, { x: "70%", y: "62%", c: BLUE, label: "Elevator" }] } },
+  { id: "library-hours", type: "Guides", source: "Campus Library", path: "library › hours", title: "Library hours during exams",
+    snippet: "The main library stays open until 2:00 a.m. from Dec 6 to Dec 20.",
+    body: "From Dec 6 to Dec 20 the main library opens at 7:00 a.m. and closes at 2:00 a.m. A student card is needed after 10:00 p.m.",
+    metadata: "Library · Exam season", keywords: "campus library hours exams open late study", campus: true, free: true },
+  { id: "citation-workshop", type: "Events", source: "Campus Library", path: "events › research", title: "Citation and reference manager workshop",
+    snippet: "Learn to collect sources and format citations with a free reference manager.",
+    body: "The workshop runs on Dec 2 at 11:00 a.m. in Library room 204. Bring a laptop. The session is free.",
+    metadata: "Dec 2 · 11:00 a.m.", keywords: "campus library research citation workshop", campus: true, free: true },
+  { id: "printing", type: "Guides", source: "Campus Library", path: "library › printing", title: "Print and scan at the library",
+    snippet: "Black and white prints cost 10 cents a page. Scanning to email is free.",
+    body: "Printers are on the first floor. Load money onto your student card at the self-service kiosk. Colour prints cost 50 cents a page.",
+    metadata: "Library · First floor", keywords: "campus library print scan copy", campus: true, free: false },
+  { id: "laptop-loan", type: "Guides", source: "Campus Library", path: "library › equipment", title: "Borrow a laptop or charger",
+    snippet: "Laptops and phone chargers can be borrowed for four hours at the main desk.",
+    body: "Show a student card at the main desk. Laptops are loaned for four hours and must stay in the library. Late returns pause borrowing for one week.",
+    metadata: "Library · Main desk", keywords: "campus library laptop charger loan equipment", campus: true, free: true },
+
+  /* Transit */
+  { id: "bus-pass", type: "Guides", source: "Campus Transit", path: "transit › passes", title: "Activate your student bus pass",
+    snippet: "Learn where to pick up your transit pass and load it onto your student card.",
+    body: "Bring your student card to the Transit desk in the Student Centre. The desk is open from 9:00 a.m. to 5:00 p.m. on weekdays. The term pass costs $95.",
+    metadata: "Student Centre · Weekdays", keywords: "campus bus transit student pass", campus: true, free: false },
+  { id: "commuter-session", type: "Events", source: "Campus Transit", path: "events › commuting", title: "Getting to campus by bus",
+    snippet: "Find out which routes serve campus and how to read the transit timetable.",
+    body: "This free orientation runs on Dec 4 at noon in the Student Centre lobby. Bring any questions about buses, transfers, or the student pass.",
+    metadata: "Dec 4 · 12:00 p.m.", keywords: "campus student bus transit workshop", campus: true, free: true },
+  { id: "bus-stops", type: "Maps", source: "Facilities Map", path: "campus › transit", title: "Campus bus stops map",
+    snippet: "See the three campus bus stops and which routes stop at each one.",
+    body: "Routes 4 and 12 stop at East Gate. Route 7 stops at the Library loop. The night bus stops at the Student Centre after 11:00 p.m.",
+    metadata: "Campus wide · Updated Nov 3", keywords: "campus bus transit stops map routes", campus: true, free: true,
+    map: { labels: ["LIBRARY LOOP", "CAMPUS ROAD"], markers: [{ x: "22%", y: "35%", c: GREEN, label: "Route 7" }, { x: "58%", y: "20%", c: ORANGE, label: "Routes 4 and 12" }, { x: "78%", y: "64%", c: PURPLE, label: "Night bus" }] } },
+  { id: "night-shuttle", type: "Guides", source: "Campus Security", path: "safety › shuttle", title: "Night safety shuttle",
+    snippet: "A free shuttle runs from the library to residences every 20 minutes after dark.",
+    body: "The shuttle runs from 6:00 p.m. to 1:00 a.m. Board at the Library loop. Show a student card to the driver.",
+    metadata: "Library loop · Evenings", keywords: "campus bus shuttle night safety transit", campus: true, free: true },
+
+  /* Food */
+  { id: "dining-hours", type: "Guides", source: "Campus Dining", path: "dining › hours", title: "Dining hall hours and meal plans",
+    snippet: "Check opening hours for the three dining halls and compare meal plan prices.",
+    body: "Commons Hall is open from 7:30 a.m. to 8:00 p.m. Meal plans start at $1,450 a term. Day visitors can pay $12 at the door.",
+    metadata: "Campus Dining · Updated Nov 1", keywords: "campus dining food meal plan hall cafeteria", campus: true, free: false },
+  { id: "food-bank", type: "Guides", source: "Student Union", path: "services › food", title: "Campus food bank",
+    snippet: "Pick up free groceries with a student card. No sign-up is needed.",
+    body: "The food bank is in the Student Centre basement, room B12. It is open Tuesday and Thursday from 1:00 p.m. to 6:00 p.m.",
+    metadata: "Student Centre · Tue and Thu", keywords: "campus food bank free groceries", campus: true, free: true },
+  { id: "dining-map", type: "Maps", source: "Facilities Map", path: "campus › dining", title: "Places to eat on campus map",
+    snippet: "Find the dining halls, cafés, and microwave stations on campus.",
+    body: "Commons Hall is beside North Quad. The Library café is on the first floor. Microwave stations are in the Student Centre.",
+    metadata: "Campus wide · Open daily", keywords: "campus dining food cafe map microwave", campus: true, free: true,
+    map: { labels: ["NORTH QUAD", "COLLEGE WALK"], markers: [{ x: "20%", y: "48%", c: ORANGE, label: "Commons Hall" }, { x: "52%", y: "24%", c: GREEN, label: "Library café" }, { x: "75%", y: "66%", c: BLUE, label: "Microwaves" }] } },
+  { id: "cooking-class", type: "Events", source: "Campus Dining", path: "events › food", title: "Cooking on a budget class",
+    snippet: "Cook three cheap meals in one hour with a campus chef.",
+    body: "The class runs on Dec 6 at 5:00 p.m. in the Commons Hall teaching kitchen. The fee is $5 and covers ingredients.",
+    metadata: "Dec 6 · 5:00 p.m.", keywords: "campus food cooking class workshop budget", campus: true, free: false },
+
+  /* Health and wellness */
+  { id: "health-clinic", type: "Guides", source: "Student Health", path: "health › clinic", title: "Book an appointment at Student Health",
+    snippet: "See a nurse or doctor on campus. Same-day appointments open at 8:30 a.m.",
+    body: "Student Health is in Hartley Hall, second floor. Call the front desk or visit in person to book. Appointments are free with student health coverage.",
+    metadata: "Hartley Hall · Weekdays", keywords: "campus health clinic doctor nurse appointment", campus: true, free: true },
+  { id: "flu-clinic", type: "Events", source: "Student Health", path: "events › health", title: "Free flu shot clinic",
+    snippet: "Get a free flu shot on campus. Walk in with a student card.",
+    body: "The clinic runs on Nov 30 from 10:00 a.m. to 3:00 p.m. in the Recreation Annex. No appointment is needed.",
+    metadata: "Nov 30 · 10:00 a.m.", keywords: "campus health flu shot vaccine clinic", campus: true, free: true },
+  { id: "gym-hours", type: "Guides", source: "Recreation Annex", path: "recreation › gym", title: "Gym and pool hours",
+    snippet: "The gym opens at 6:00 a.m. on weekdays. Pool lanes can be booked online.",
+    body: "The gym is open from 6:00 a.m. to 11:00 p.m. on weekdays and from 8:00 a.m. to 8:00 p.m. on weekends. Access is included in student fees.",
+    metadata: "Recreation Annex · Daily", keywords: "campus gym pool recreation fitness hours", campus: true, free: true },
+  { id: "yoga", type: "Events", source: "Recreation Annex", path: "events › fitness", title: "Exam stress yoga drop-in",
+    snippet: "A gentle one-hour yoga class for all levels during exam season.",
+    body: "Drop in on Dec 9 at 7:00 p.m. in Studio B of the Recreation Annex. Mats are provided. The class is free.",
+    metadata: "Dec 9 · 7:00 p.m.", keywords: "campus yoga fitness wellness exam stress", campus: true, free: true },
+
+  /* Housing and admin */
+  { id: "residence-laundry", type: "Guides", source: "Residence Life", path: "housing › laundry", title: "Residence laundry rooms",
+    snippet: "Each residence has a laundry room. A wash costs $2.25 on your student card.",
+    body: "Laundry rooms are in each residence basement and are open all day. Report a broken machine at the residence front desk.",
+    metadata: "Residences · Open all day", keywords: "campus residence housing laundry", campus: true, free: false },
+  { id: "id-card", type: "Guides", source: "Registrar", path: "services › student card", title: "Replace a lost student card",
+    snippet: "Order a new student card at the Registrar. A replacement costs $20.",
+    body: "Visit the Registrar in Hartley Hall with photo ID. Replacement cards are printed while you wait. The fee is $20.",
+    metadata: "Hartley Hall · Weekdays", keywords: "campus student card id lost replace registrar", campus: true, free: false },
+  { id: "lost-found", type: "Guides", source: "Campus Security", path: "safety › lost and found", title: "Lost and found",
+    snippet: "Check the lost and found for keys, bottles, phones, and bike lights.",
+    body: "Lost items are kept at the Campus Security office in Hartley Hall for 30 days. Bring photo ID to collect an item.",
+    metadata: "Hartley Hall · Daily", keywords: "campus lost found keys phone security", campus: true, free: true },
+  { id: "career-fair", type: "Events", source: "Career Centre", path: "events › careers", title: "Winter career fair",
+    snippet: "Meet 40 employers hiring for co-op and summer jobs.",
+    body: "The fair runs on Dec 2 from 10:00 a.m. to 3:00 p.m. in the Student Centre atrium. Bring printed copies of your resume.",
+    metadata: "Dec 2 · 10:00 a.m.", keywords: "campus career fair jobs co-op employers", campus: true, free: true },
+  { id: "parking-permit", type: "Guides", source: "Parking Services", path: "transit › parking", title: "Buy a car parking permit",
+    snippet: "Term permits for the South Lot cost $180. Daily passes are sold at the gate.",
+    body: "Buy a term permit at Parking Services in Hartley Hall. Daily passes cost $9 at the South Lot pay station.",
+    metadata: "South Lot · Term permit", keywords: "campus car parking permit lot", campus: true, free: false },
+];
+
+
+/* ---- Redesign ---- */
+const types = ["All", "Maps", "Events", "Guides"];
+const typeLabel = { Maps: "Map", Events: "Event", Guides: "Guide" };
+const popular = ["campus bike repair", "bike repair workshop", "bike parking", "library hours", "food bank"];
+const defaultQuery = "campus bike repair";
+const $ = id => document.getElementById(id);
+const main = $("main"), q = $("q"), statusBox = $("status");
+const esc = s => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+const price = e => e.free ? "Free" : ((e.body.match(/\$[\d,]+/) || ["Paid"])[0]);
+
+function readRoute() {
+  const p = new URLSearchParams(location.hash.slice(1));
+  return {
+    home: p.get("home") === "1",
+    query: (p.get("q") ?? defaultQuery).trim().slice(0, 120),
+    type: types.includes(p.get("type")) ? p.get("type") : "All",
+    free: p.get("free") === "1",
+    campus: p.get("campus") === "1",
+    item: p.get("item") || "",
+  };
+}
+function route(o = {}) {
+  const s = { ...state, ...o };
+  if (s.home) return "#home=1";
+  const p = new URLSearchParams({ q: s.query });
+  if (s.type !== "All") p.set("type", s.type);
+  if (s.free) p.set("free", "1");
+  if (s.campus) p.set("campus", "1");
+  if (s.item) p.set("item", s.item);
+  return "#" + p;
+}
+
+/* Same matching rules as the original so both versions return the same results */
+function rank(query) {
+  const words = (query.toLowerCase().match(/[\p{L}\p{N}]+/gu) || []).filter(w => w.length > 1);
+  if (!words.length) return [];
+  const out = [];
+  for (const e of entries) {
+    const hay = [e.title, e.snippet, e.keywords, e.source].join(" ").toLowerCase();
+    const hit = words.filter(w => hay.includes(w));
+    if (hit.length < Math.ceil(words.length * 0.67)) continue;
+    const exact = e.title.toLowerCase().includes(query.toLowerCase()) ? 12 : 0;
+    const titleHits = hit.filter(w => e.title.toLowerCase().includes(w)).length;
+    out.push({ e, score: exact + hit.length * 4 + titleHits * 2 });
+  }
+  return out.sort((a, b) => b.score - a.score).map(m => m.e);
+}
+const applyFilters = (list, s) => list.filter(e =>
+  (s.type === "All" || e.type === s.type) && (!s.free || e.free) && (!s.campus || e.campus));
+const filterSummary = s => [s.type !== "All" && s.type, s.free && "free only", s.campus && "on campus only"].filter(Boolean).join(", ");
+
+function setTitle(text) { document.title = text + " – Fieldnote"; }
+function announce(text) { statusBox.textContent = ""; setTimeout(() => { statusBox.textContent = text; }, 50); }
+function focusHeading() { const h = main.querySelector("h1"); if (h) h.focus(); }
+
+/* ---- Views ---- */
+function homeView() {
+  main.innerHTML = `<div class="panel"><h1 tabindex="-1">Search the campus index</h1>
+    <p>Look up campus services, events, maps, and guides.</p>
+    <h2>Popular searches</h2><ul>${popular.map(t => `<li><a href="${route({ home: false, query: t, type: "All", free: false, campus: false, item: "" })}">${esc(t)}</a></li>`).join("")}</ul></div>`;
+  setTitle("Search the campus index");
+}
+
+function resultsView() {
+  const s = state;
+  main.innerHTML = `<div class="layout">
+    <section aria-labelledby="results-h">
+      <h1 id="results-h" tabindex="-1"></h1>
+      <form class="filters" id="filters" aria-label="Filter results">
+        <fieldset><legend>Type</legend>
+          ${types.map(t => `<label><input type="radio" name="type" value="${t}" id="type-${t}"${s.type === t ? " checked" : ""}> ${t}</label>`).join("")}
+        </fieldset>
+        <fieldset><legend>Show only</legend>
+          <label><input type="checkbox" name="free" id="f-free"${s.free ? " checked" : ""}> Free</label>
+          <label><input type="checkbox" name="campus" id="f-campus"${s.campus ? " checked" : ""}> On campus</label>
+        </fieldset>
+      </form>
+      <div id="results-body"></div>
+    </section>
+    <aside aria-label="More for this search">${sidebar(s)}</aside></div>`;
+  $("filters").addEventListener("change", () => {
+    const f = $("filters");
+    go(route({ type: f.type.value, free: f.free.checked, campus: f.campus.checked, item: "" }));
+  });
+  fillResults();
+}
+
+/* Re-renders only the list, so a filter change never moves focus */
+function fillResults() {
+  const s = state;
+  const all = rank(s.query), shown = applyFilters(all, s);
+  const summary = filterSummary(s);
+  const heading = shown.length
+    ? `${shown.length} result${shown.length === 1 ? "" : "s"} for “${s.query}”${summary ? ` (${summary})` : ""}`
+    : `No results for “${s.query}”${summary ? ` (${summary})` : ""}`;
+  $("results-h").textContent = heading;
+  setTitle(heading);
+  const body = $("results-body");
+  /* Filters and sidebar are noise when the words themselves match nothing */
+  $("filters").hidden = !all.length;
+  main.querySelector("aside").hidden = !all.length;
+  if (shown.length) {
+    body.innerHTML = `<ol class="result-list">${shown.map(resultItem).join("")}</ol>`;
+  } else {
+    const withoutFilters = all.length;
+    body.innerHTML = `<div class="panel">
+      <p>${withoutFilters ? "Your filters hide every result." : "No campus pages contain these words. Check the spelling, or use fewer, more general words."}</p>
+      <h2>Ways to continue</h2>
+      <ul class="recover">
+        ${withoutFilters ? `<li><a href="${route({ type: "All", free: false, campus: false })}">Remove all filters</a> (${withoutFilters} result${withoutFilters === 1 ? "" : "s"} for “${esc(s.query)}”)</li>` : ""}
+        <li><button type="button" class="secondary" id="edit-search">Edit your search</button> Moves you to the search box with your words kept.</li>
+        <li>Try a popular search:
+          <ul>${popular.map(t => `<li><a href="${route({ query: t, type: "All", free: false, campus: false, item: "" })}">${esc(t)}</a></li>`).join("")}</ul></li>
+      </ul></div>`;
+    $("edit-search").addEventListener("click", () => { q.focus(); q.select(); });
+  }
+  return heading;
+}
+
+function resultItem(e) {
+  const kind = typeLabel[e.type];
+  const cost = e.type === "Events" ? ` · <span class="badge ${e.free ? "free" : "paid"}">${price(e)}</span>` : "";
+  return `<li><h2><a href="${route({ item: e.id })}" data-id="${e.id}">${esc(e.title)}</a></h2>
+    <p class="meta">${kind}${cost} · ${esc(e.metadata)}</p>
+    <p class="snippet">${esc(e.snippet)}</p>
+    <p class="source">${esc(e.source)} › ${esc(e.path)}</p></li>`;
+}
+
+function sidebar(s) {
+  const parts = [];
+  if (/bike|bicycle|cycling/i.test(s.query)) {
+    parts.push(`<div class="card"><h2>North Quad cycling facilities</h2>
+      <p>Repair stand and bike parking on the campus map.</p>
+      <a href="${route({ item: "north-quad" })}" data-id="north-quad-card">Open the North Quad bike repair stand map</a></div>`);
+  }
+  const related = popular.filter(t => t !== s.query.toLowerCase());
+  parts.push(`<div class="card"><h2>Related searches</h2><ul>${related.map(t =>
+    `<li><a href="${route({ query: t, type: "All", free: false, campus: false, item: "" })}">${esc(t)}</a></li>`).join("")}</ul></div>`);
+  return parts.join("");
+}
+
+/* Position in words, so the map works without seeing it */
+function where(m) {
+  const x = parseFloat(m.x), y = parseFloat(m.y);
+  const ns = y < 35 ? "north" : y > 65 ? "south" : "";
+  const ew = x < 35 ? "west" : x > 65 ? "east" : "";
+  return ns || ew ? `${[ns, ew].filter(Boolean).join("-")} side of the map` : "centre of the map";
+}
+
+function mapSvg(map, title) {
+  const W = 520, H = 260;
+  const pins = map.markers.map((m, i) => {
+    const cx = parseFloat(m.x) / 100 * W, cy = parseFloat(m.y) / 100 * H;
+    return `<circle cx="${cx}" cy="${cy}" r="13" fill="${m.c}" stroke="#fff" stroke-width="3"/>
+      <text x="${cx}" y="${cy + 5}" text-anchor="middle" font-size="14" font-weight="700" fill="#fff">${String.fromCharCode(65 + i)}</text>`;
+  }).join("");
+  return `<svg class="map" viewBox="0 0 ${W} ${H}" role="img" aria-labelledby="map-cap">
+    <rect width="${W}" height="${H}" fill="#e6eddd"/>
+    <rect x="-40" y="70" width="620" height="22" fill="#fafaf4" stroke="#dce3d5" transform="rotate(-13 260 81)"/>
+    <rect x="-40" y="165" width="620" height="22" fill="#fafaf4" stroke="#dce3d5" transform="rotate(10 260 176)"/>
+    <rect x="50" y="110" width="60" height="36" rx="4" fill="#d1ddcf"/><rect x="400" y="30" width="60" height="36" rx="4" fill="#d1ddcf"/>
+    <text x="14" y="22" font-size="12" font-weight="700" fill="#5a6e57">${esc(map.labels[0])}</text>
+    <text x="14" y="${H - 14}" font-size="12" font-weight="700" fill="#5a6e57">${esc(map.labels[1])}</text>
+    ${pins}</svg>`;
+}
+
+function detailView(e) {
+  const back = route({ item: "" });
+  const kind = typeLabel[e.type];
+  let html = `<article class="detail">
+    <p><a href="${back}" id="back-link">Back to results for “${esc(state.query)}”</a></p>
+    <p class="kicker">${kind} · ${esc(e.source)}</p>
+    <h1 tabindex="-1">${esc(e.title)}</h1>
+    <p class="meta">${e.type === "Events" ? `<span class="badge ${e.free ? "free" : "paid"}">${price(e)}</span> · ` : ""}${esc(e.metadata)}</p>
+    <p>${esc(e.body)}</p>`;
+  if (e.map) {
+    html += `<h2>Marked places</h2>
+      <ol class="places">${e.map.markers.map((m, i) => `<li><span class="pin" style="background:${m.c}" aria-hidden="true">${String.fromCharCode(65 + i)}</span>
+        <span><strong>${String.fromCharCode(65 + i)}: ${esc(m.label)}</strong>, ${where(m)}.</span></li>`).join("")}</ol>
+      <figure>${mapSvg(e.map)}
+        <figcaption id="map-cap">Map of ${esc(e.map.labels[0].toLowerCase())} showing ${e.map.markers.length} lettered markers: ${e.map.markers.map((m, i) => `${String.fromCharCode(65 + i)}, ${esc(m.label)}`).join("; ")}.</figcaption></figure>`;
+  }
+  main.innerHTML = html + "</article>";
+  setTitle(e.title);
+}
+
+/* ---- Routing and focus ---- */
+let state = readRoute();
+const go = hash => { location.hash = hash; };
+
+let searched = false; /* set by the search form so a submitted search always moves focus */
+function render(forceFocus = false) {
+  forceFocus = forceFocus || searched;
+  searched = false;
+  const prev = state;
+  state = readRoute();
+  const sameResults = !prev.home && !state.home && !prev.item && !state.item && prev.query === state.query && $("results-body");
+  if (!state.home) q.value = state.query; else q.value = "";
+
+  if (state.home) { homeView(); return focusHeading(); }
+  const item = entries.find(e => e.id === state.item);
+  if (item) { detailView(item); return focusHeading(); }
+
+  if (sameResults && !forceFocus) {
+    /* Filter change: keep focus on the control, announce the new count */
+    announce(fillResults());
+    return;
+  }
+  resultsView();
+  if (prev.item && prev.query === state.query) {
+    /* Came back from a result: return focus to the link that was opened */
+    const link = main.querySelector(`[data-id="${prev.item}"]`) || main.querySelector(`[data-id="${prev.item}-card"]`);
+    if (link) return link.focus();
+  }
+  focusHeading();
+}
+
+$("search-form").addEventListener("submit", ev => {
+  ev.preventDefault();
+  const term = q.value.trim();
+  if (!term) { announce("Type something to search for."); q.focus(); return; }
+  const dest = route({ home: false, query: term, type: "All", free: false, campus: false, item: "" });
+  searched = true;
+  if (location.hash === dest) render(); else go(dest);
+});
+addEventListener("hashchange", () => { render(); scrollTo(0, 0); });
+
+resultsView();
+setTitle($("results-h").textContent);
+q.value = state.query;
+if (state.home || state.item) render(true);
+</script>
+</body>
+</html>
